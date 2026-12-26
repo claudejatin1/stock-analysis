@@ -6,14 +6,32 @@ A research and backtesting terminal for NSE and BSE stocks, indices, futures and
 
 ## Start
 
-You need Python 3.11 or newer and Node.js 20 or newer.
+You need:
 
-```bash
-git clone https://github.com/claudejatin1/stock-analysis && cd stock-analysis
-./start.sh --demo          # sample data, no account. On Windows: start.bat --demo
+- Python 3.11, 3.12, 3.13 or 3.14, 64-bit. Python 3.15 does not work yet, because Groww's SDK needs a pandas version that has no package for it.
+- Node.js 20 or newer.
+
+Try it with sample data, no account needed.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/claudejatin1/stock-analysis
+cd stock-analysis
+.\start.bat --demo
 ```
 
-Open http://127.0.0.1:8000. The first start installs packages and builds the interface.
+**macOS and Linux**
+
+```bash
+git clone https://github.com/claudejatin1/stock-analysis
+cd stock-analysis
+./start.sh --demo
+```
+
+The first start downloads packages and builds the interface, which takes a few minutes. It prints each step. When it says **MarketLab is ready**, open http://127.0.0.1:8000 and keep the terminal open. Ctrl+C stops it.
+
+If a step fails, its last lines say why. Run the same command again after fixing it.
 
 ### With your Groww account
 
@@ -23,7 +41,7 @@ You need an active [Groww Trading API](https://groww.in/trade-api) subscription.
 2. Fill in **one** pair from Groww's [API keys page](https://groww.in/trade-api/api-keys):
    - `GROWW_API_KEY` and `GROWW_API_SECRET`. Groww wants this kind of key approved on that page every day.
    - `GROWW_TOTP_TOKEN` and `GROWW_TOTP_SECRET`. No daily approval.
-3. Run `./start.sh`. If sign-in fails, the bar at the top says why, and **Connect** tries again.
+3. Run `./start.sh`, or `.\start.bat` on Windows. If sign-in fails, the bar at the top says why, and **Connect** tries again.
 
 To use the system keychain instead of a file, run `PYTHONPATH=backend .venv/bin/python -m marketlab.credentials set`.
 

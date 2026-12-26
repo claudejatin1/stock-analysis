@@ -1,11 +1,12 @@
 from datetime import date
 
 import pytest
-from conftest import NOW, ist
+from conftest import NOW, ScriptedBroker, ist
 
 from marketlab import timeutil
-from marketlab.errors import AuthRequired, Cancelled, NotPermitted, RateLimited, UpstreamError
-from marketlab.history import Report, normalize, split_range, subtract
+from marketlab.errors import AuthRequired, Cancelled, NotFound, NotPermitted, RateLimited, UpstreamError
+from marketlab.history import HistoryService, Report, normalize, split_range, subtract
+from marketlab.instruments import InstrumentManager
 from marketlab.intervals import INTERVALS, get_interval
 
 DAY = 86400
@@ -180,3 +181,27 @@ def test_market_calendar():
     assert s("2026-12-24 10:00") == "OPEN" and s("2026-12-24 09:05") == "PRE-OPEN" and s("2026-12-24 15:30") == "CLOSED"
     assert s("2026-12-25 11:00") == "CLOSED" and s("2026-12-26 11:00") == "CLOSED"  # Christmas, Saturday
     assert timeutil.next_trading_day(date(2026, 12, 24)) == date(2026, 12, 28)
+
+
+def test_expired_contract_never_seen_before(db):
+    """A chart link to an expired contract works on a fresh database, and its last candles are found at its expiry."""
+    symbol = "NSE-NIFTY-07Jan25-24100-CE"
+
+    class Broker(ScriptedBroker):
+        def contracts(self, exchange, underlying, expiry):
+            asked.append((exchange, underlying, expiry))
+            return [symbol] if expiry == "2025-01-07" else []
+
+    asked = []
+    broker = Broker()
+    im = InstrumentManager(db, broker)
+    im.refresh()
+    broker.answer = lambda interval, start, end: [[ist("2025-01-07 15:15"), 5, 6, 4, 5, 10, 100]] if start <= ist("2025-01-07 15:15") <= end else []
+    with pytest.raises(NotFound):
+        im.get(symbol, discover=False)
+    bars, _ = HistoryService(db, broker, im, sleep=lambda s: None).recent(symbol, "15m", 1)
+    assert len(bars) == 1 and im.get(symbol).expired and asked == [("NSE", "NIFTY", "2025-01-07")]
+    assert len(broker.calls) == 1
+    for wrong in ("NSE-NIFTY-07Jan25-99999-CE", "NSE-NIFTY-99Jan25-24100-CE", "NSE-NIFTY-07Jan30-24100-CE"):
+        with pytest.raises(NotFound):
+            im.get(wrong)

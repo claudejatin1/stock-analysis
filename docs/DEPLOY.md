@@ -54,4 +54,4 @@ The server needs `api.groww.in`, `growwapi-assets.groww.in` (instrument list) an
 
 ## Updating
 
-`git pull && ./start.sh`. Download a backup from Data Manager first.
+`git pull`, then start it again. Download a backup from Data Manager first.

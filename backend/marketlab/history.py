@@ -335,6 +335,8 @@ class HistoryService:
         iv = get_interval(interval)
         source = self.source_of(inst, self.broker)
         end = int(before if before is not None else self.broker.now() + 1)
+        if inst.expiry_date:  # an expired contract's last candles are at its expiry, not now
+            end = min(end, day_start(date.fromisoformat(inst.expiry_date)) + DAY)
         if source == "csv":
             return self.stored(source, inst.groww_symbol, interval, end=end, last=count), Report(
                 inst.groww_symbol, interval, source, (0, end), from_cache=True

@@ -35,6 +35,23 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
             if (!box || box.height < viewport.height * 0.3) bad(`the chart is only ${box?.height ?? 0}px high`);
         }
     }
+    if (name === 'desktop') {
+        // Option contracts are not in the chart's own symbol list. Current and expired ones must still load.
+        const api = async (path) => (await page.request.get(`${base}/api/instruments/${path}`)).json();
+        const nifty = 'exchange=NSE&underlying=NIFTY';
+        const today = new Date().toISOString().slice(0, 10);
+        const past = (await api(`expiries?${nifty}&year=${new Date().getFullYear() - 1}`)).filter((e) => e < today);
+        for (const expiry of [(await api(`expiries?${nifty}`)).find((e) => e > today), past.at(-1), past[0]]) {
+            const list = (await api(`contracts?${nifty}&expiry=${expiry}`)).filter((c) => c.instrument_type === 'PE');
+            at = list[list.length >> 1].groww_symbol;
+            await page.goto(`${base}/#/dashboard`);
+            const loaded = page.waitForResponse((r) => r.url().includes('/api/candles') && r.url().includes(at), { timeout: 8000 }).then((r) => r.json(), () => null);
+            await page.goto(`${base}/#/charting?symbol=${at}&interval=15m`);
+            if (!(await loaded)?.rows?.length) bad('the chart got no candles');
+            await page.waitForTimeout(1200);
+            if (await page.getByText('No registered provider').count()) bad('the chart does not know this contract');
+        }
+    }
     if (name === 'phone') {
         at = 'menu';
         await page.locator('.bottomnav button').click();

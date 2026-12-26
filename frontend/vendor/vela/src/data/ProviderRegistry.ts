@@ -201,6 +201,12 @@ export class ProviderRegistry {
             const e = this.entries.get(only)!;
             if (e.settled && e.index == null) return { provider: only, ticker };
         }
+        // MarketLab: a sole provider that lists only part of what it serves (current stocks, not every option
+        // contract) also gets the symbols it did not list. Its getBars then says why one cannot be loaded.
+        if (this.entries.size === 1) {
+            const e = [...this.entries.values()][0]!;
+            if (e.settled && e.provider.info?.().capabilities.partialList) return { provider: e.name, ticker };
+        }
         return null;
     }
 
