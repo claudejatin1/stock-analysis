@@ -10,6 +10,7 @@ export interface Instrument {
     instrument_type: string;
     underlying_symbol: string | null;
     expiry_date: string | null;
+    expired: boolean;
     strike_price: number | null;
     lot_size: number | null;
     tick_size: number | null;

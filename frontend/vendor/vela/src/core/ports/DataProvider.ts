@@ -54,6 +54,8 @@ export interface ProviderCapabilities {
     stream: boolean;
     /** Implements `getSymbolInfo()` (per-symbol metadata for engine `syminfo.*`). */
     symbolInfo: boolean;
+    /** MarketLab: `listSymbols()` leaves out symbols that the provider can still load. */
+    partialList?: boolean;
 }
 
 /** Provider metadata, surfaced via `chart.data.providers()`. */

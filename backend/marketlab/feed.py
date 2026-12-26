@@ -214,9 +214,11 @@ class FeedHub:
         unknown = []
         for s in symbols:
             try:
-                inst = self.instruments.get(s)
+                inst = self.instruments.get(s, discover=False)
             except MarketLabError:
                 unknown.append(s)
+                continue
+            if inst.expired:  # history only; nothing trades any more
                 continue
             symbol = inst.groww_symbol
             if symbol.startswith("CSV-") or (kind, symbol) in client.subs:
@@ -234,7 +236,7 @@ class FeedHub:
     def unsubscribe(self, client: Client, kind: str, symbols: list[str]) -> None:
         for s in symbols:
             with contextlib.suppress(MarketLabError):
-                symbol = self.instruments.get(s).groww_symbol
+                symbol = self.instruments.get(s, discover=False).groww_symbol
                 if (kind, symbol) in client.subs:
                     client.subs.discard((kind, symbol))
                     self._ref(("depth" if kind == "depth" else "ltp", symbol), -1)

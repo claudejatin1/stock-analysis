@@ -1,9 +1,9 @@
 import { get, type Json } from '../core/api';
 import { app, go, instrument } from '../core/app';
 import { h, icon, put } from '../core/dom';
-import { num, short } from '../core/format';
+import { day, num, short } from '../core/format';
 import { socket } from '../core/socket';
-import { fail, iconButton, button, instrumentInput, livePrice, tabs, toast, type Cleanup } from '../core/ui';
+import { fail, iconButton, button, instrumentInput, livePrice, note, tabs, toast, type Cleanup } from '../core/ui';
 import { createChart, intervalOf, velaTimeframe } from '../chart/create';
 import { setOverlay, type PriceMark } from '../chart/overlay';
 import { fromVela, toVela } from '../chart/provider';
@@ -48,7 +48,10 @@ export default {
             clearSide();
             const [symbol, mine] = [shown, offSide];
             put(body);
-            if (panel === 'quote') put(body, livePrice(symbol, mine), quoteStats(symbol, mine), h('h3', null, 'Market depth'), depthPanel(symbol, mine), h('h3', null, 'Details'), await details(symbol));
+            const inst = await instrument(symbol).catch(() => null);
+            if (mine !== offSide) return;
+            if (panel !== 'lists' && inst?.expired) put(body, note(`This contract expired on ${day(inst.expiry_date)}. It has no live price and cannot be traded. The chart shows its history.`), ...(panel === 'quote' ? [h('h3', null, 'Details'), await details(symbol)] : []));
+            else if (panel === 'quote') put(body, livePrice(symbol, mine), quoteStats(symbol, mine), h('h3', null, 'Market depth'), depthPanel(symbol, mine), h('h3', null, 'Details'), await details(symbol));
             else if (panel === 'trade') put(body, await orderTicket(symbol, mine, () => void marks()));
             else {
                 const lists: Json[] = await get('/watchlists');
@@ -99,7 +102,7 @@ export default {
                 instrumentInput(symbol, (x) => ws.active.setSymbol(toVela(x.groww_symbol))),
                 star(symbol),
                 h('span', { class: 'chart-name' }, i ? `${i.name ?? i.trading_symbol} · ${i.exchange}` : symbol),
-                livePrice(symbol, offHead), countdown,
+                ...(i?.expired ? [h('span', { class: 'note' }, 'Expired')] : [livePrice(symbol, offHead), countdown]),
                 h('span', { class: 'spacer' }),
                 button([icon('alerts', 14), h('span', null, 'Alert')], () => alertDialog(symbol, null, () => void marks()), 'small', 'New alert'),
                 button([icon('backtest', 14), h('span', null, 'Backtest')], () => go('backtesting', { symbol, interval: app.interval }), 'small', 'Backtest this instrument'),

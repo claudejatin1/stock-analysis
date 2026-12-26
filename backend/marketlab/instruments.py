@@ -70,8 +70,9 @@ class InstrumentManager:
             return {"count": len(values), "refreshed_at": time.time()}
 
     # ── lookups ──
-    def get(self, symbol: str) -> Instrument:
-        """By groww_symbol (any letter case), else by trading symbol, preferring NSE."""
+    def get(self, symbol: str, discover: bool = True) -> Instrument:
+        """By groww_symbol (any letter case), else by trading symbol, preferring NSE. An unknown expired contract is
+        looked up at the broker unless `discover` is off (for callers that must not wait for the network)."""
         key = symbol.strip().upper()
         if key in self._cache:
             return self._cache[key]
@@ -91,11 +92,26 @@ class InstrumentManager:
                 .where(c.source == self.source, c.trading_symbol == key, c.expired.is_(False))
                 .order_by(c.exchange.desc())
             )
+        if not row and discover and (found := self._discover(symbol.strip())):
+            self._cache[key] = found
+            return found
         if not row:
             raise NotFound(f"'{symbol}' is not in the instrument list. Search for it, or refresh the list in Data.")
         inst = to_instrument(row)
         self._cache[key] = inst
         return inst
+
+    def _discover(self, symbol: str) -> Instrument | None:
+        """An expired contract this database has not seen yet. Only a symbol that the contract discovery API itself
+        returns for that expiry is accepted."""
+        try:
+            asked = describe_contract(symbol)
+        except ValueError:  # not a date
+            return None
+        if not asked or asked.expiry_date >= ist_date(self.broker.now()).isoformat():
+            return None
+        listed = self.contracts(asked.exchange, asked.underlying_symbol, asked.expiry_date)
+        return next((i for i in listed if i.groww_symbol.upper() == symbol.upper()), None)
 
     def search(
         self,

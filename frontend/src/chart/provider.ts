@@ -41,7 +41,7 @@ export class MarketLabProvider implements DataProvider {
             displayName: app.simulated ? 'Simulated data' : 'Groww',
             requiresApiKey: false,
             supportedTimeframes: app.intervals.map((i) => i.vela),
-            capabilities: { enumerate: true, stream: true, symbolInfo: true },
+            capabilities: { enumerate: true, partialList: true, stream: true, symbolInfo: true },
         } as ProviderInfo;
     }
 

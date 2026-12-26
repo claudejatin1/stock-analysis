@@ -34,6 +34,8 @@ that), unless a commercial PineTS license is obtained.
 - `vela/src/core/engine/EngineOrchestrator.ts` (trading-portal): in `history: { mode: 'paged' }`,
   after a page loads it re-checks the left edge and loads the next page if empty space is
   still visible, instead of waiting for the next pan or zoom.
+- `vela/src/data/ProviderRegistry.ts` + `core/ports/DataProvider.ts` (MarketLab): new `partialList` capability. A sole
+  provider that sets it also gets bare symbols missing from its list, such as option contracts and expired ones.
 - `vela/src/workspace/VelaWorkspace.ts` (trading-portal): new `fullscreenKeepsChrome` option. When
   set, full screen keeps the topbar, drawing toolbar, bottom bar and open side panel visible
   (the portal enlarges the shell itself).
