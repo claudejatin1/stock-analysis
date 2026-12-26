@@ -1,0 +1,39 @@
+{
+  "source": "https://groww.in/pricing and https://groww.in/pricing/futures-and-options, read 2026-12-26",
+  "note": "Percent values are percent of turnover (of premium for options). STT changed on 2024-10-01 and 2026-04-01; earlier periods use that period's STT with today's other rates, because only the STT history was verified.",
+  "schedules": [
+    {
+      "effective_from": "2020-01-01",
+      "label": "STT before 1 Oct 2024",
+      "stt": {"delivery": [0.1, 0.1], "intraday": [0, 0.025], "futures": [0, 0.0125], "options": [0, 0.0625]}
+    },
+    {
+      "effective_from": "2024-10-01",
+      "label": "STT from 1 Oct 2024",
+      "stt": {"delivery": [0.1, 0.1], "intraday": [0, 0.025], "futures": [0, 0.02], "options": [0, 0.1]}
+    },
+    {
+      "effective_from": "2026-04-01",
+      "label": "STT from 1 Apr 2026",
+      "stt": {"delivery": [0.1, 0.1], "intraday": [0, 0.025], "futures": [0, 0.05], "options": [0, 0.15]}
+    }
+  ],
+  "brokerage": {
+    "delivery": {"percent": 0.1, "max": 20, "min": 5},
+    "intraday": {"percent": 0.1, "max": 20, "min": 5},
+    "futures": {"flat": 20},
+    "options": {"flat": 20}
+  },
+  "exchange_txn": {
+    "NSE": {"delivery": 0.00307, "intraday": 0.00307, "futures": 0.00173, "options": 0.03503},
+    "BSE": {"delivery": 0.00375, "intraday": 0.00375, "futures": 0, "options": 0.0325}
+  },
+  "ipft": {
+    "NSE": {"delivery": 0.0001, "intraday": 0.0001, "futures": 0.0001, "options": 0.0005},
+    "BSE": {"delivery": 0, "intraday": 0, "futures": 0, "options": 0}
+  },
+  "sebi": 0.0001,
+  "stamp_duty_buy": {"delivery": 0.015, "intraday": 0.003, "futures": 0.002, "options": 0.003},
+  "dp_per_sell": 20,
+  "gst": 18
+}

@@ -1,0 +1,13 @@
+# MarketLab backend. growwapi is the official Groww SDK; the code was written against 1.5.0.
+growwapi>=1.5.0,<2
+pyotp>=2.9,<3
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+SQLAlchemy>=2.0,<3
+numpy>=1.26,<3
+pandas>=2.2.3,<3
+pydantic>=2.10,<3
+pydantic-settings>=2.6,<3
+python-multipart>=0.0.12
+keyring>=25
+# PostgreSQL is optional: pip install "psycopg[binary]" and set MARKETLAB_DATABASE_URL.
