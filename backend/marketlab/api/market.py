@@ -30,6 +30,12 @@ def detail(symbol: str, rt: R):
     return rt.instruments.get(symbol).dict()
 
 
+@router.get("/instruments/all")
+def all_symbols(rt: R):
+    """Indices, stocks and futures in short form, for the chart's own symbol search."""
+    return [[r["groww_symbol"], r["name"] or r["trading_symbol"], r["instrument_type"]] for r in rt.instruments.cash_symbols()]
+
+
 @router.get("/instruments/indices")
 def indices(rt: R):
     return [i.dict() for i in rt.instruments.indices()]
