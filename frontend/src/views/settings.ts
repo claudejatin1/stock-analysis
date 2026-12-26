@@ -44,6 +44,7 @@ export default {
                     trading.active && button('Turn off now', async () => (await post('/account/trading/disable'), await app.load(), connection()), 'danger'),
                     note('Even when on, each order is shown for confirmation first. Strategies, alerts and backtests can never send one.'),
                 ]),
+                panel('About', [h('p', { class: 'note' }, `MarketLab ${d.server.version}. The chart is Vela by LuxAlgo with the PineTS engine. MarketLab is free software under the AGPL-3.0 licence. `, h('a', { class: 'link', href: 'https://github.com/claudejatin1/stock-analysis', target: '_blank', rel: 'noopener' }, 'Source code')), note('For research and education. Past and simulated results do not predict future ones.')]),
             ];
         });
 
