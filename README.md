@@ -17,6 +17,8 @@ Open http://127.0.0.1:8000. The first start installs packages and builds the int
 
 ### With your Groww account
 
+You need an active [Groww Trading API](https://groww.in/trade-api) subscription. Without it, sign-in and holdings work, but Groww refuses every price and candle request, and MarketLab says so.
+
 1. Copy `.env.example` to `.env`.
 2. Fill in **one** pair from Groww's [API keys page](https://groww.in/trade-api/api-keys):
    - `GROWW_API_KEY` and `GROWW_API_SECRET`. Groww wants this kind of key approved on that page every day.

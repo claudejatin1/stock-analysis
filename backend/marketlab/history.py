@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from . import timeutil
 from .broker.base import Broker, Instrument
 from .db import Database, candles, coverage
-from .errors import AuthRequired, Cancelled, MarketLabError, NotFound, RateLimited, UpstreamError
+from .errors import AuthRequired, Cancelled, MarketLabError, NotFound, NotPermitted, RateLimited, UpstreamError
 from .instruments import InstrumentManager
 from .intervals import Interval, get_interval
 from .timeutil import DAY, day_start, iso, ist_date
@@ -303,9 +303,7 @@ class HistoryService:
             try:
                 raw = self.broker.candles(inst, iv.code, a, b - 1)
                 break
-            except AuthRequired:
-                raise
-            except NotFound:
+            except (AuthRequired, NotFound, NotPermitted):  # every other piece would fail the same way
                 raise
             except (UpstreamError, RateLimited) as e:
                 retry = isinstance(e, RateLimited) or e.details.get("retryable")

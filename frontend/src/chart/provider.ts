@@ -84,6 +84,7 @@ export class MarketLabProvider implements DataProvider {
             return range.from != null ? rows.filter((b) => b.time >= range.from!) : rows;
         } catch (e) {
             this.tell(`${symbol}: ${(e as Error).message}`);
+            void app.load().catch(() => {}); // the bar at the top then says what to do
             throw e;
         }
     }

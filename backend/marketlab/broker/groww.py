@@ -19,7 +19,7 @@ from typing import Any
 
 from .. import timeutil
 from ..config import Settings
-from ..errors import AuthRequired, MarketLabError, NotConnected, RateLimited, UpstreamError
+from ..errors import AuthRequired, MarketLabError, NotConnected, NotPermitted, RateLimited, UpstreamError
 from ..intervals import get_interval
 from .base import Instrument
 from .ratelimit import RateLimiter
@@ -27,6 +27,11 @@ from .ratelimit import RateLimiter
 log = logging.getLogger("marketlab.groww")
 TIMEOUT = 20
 FEED_LIMIT = 1000  # documented maximum live subscriptions
+MARKET_DATA = {"get_quote", "get_ltp", "get_historical_candles", "get_expiries", "get_contracts", "get_option_chain"}
+NO_DATA = (
+    "Groww signed you in, but this key has no access to market data. Prices, candles and option chains need an active "
+    "Groww Trading API subscription. Check it at groww.in/trade-api, then make a new key and reconnect."
+)
 _SECRETISH = re.compile(r"(eyJ[\w-]{8,}\.[\w.-]+|Bearer\s+\S+)")
 
 
@@ -114,6 +119,7 @@ class GrowwBroker:
             "needs_user": False,
             "connected_at": None,
             "expires_at": None,
+            "data_blocked": False,
         }
 
     # ── session ──
@@ -175,6 +181,7 @@ class GrowwBroker:
                         connected_at=time.time(),
                         expires_at=token_expiry(token),
                         needs_user=False,
+                        data_blocked=False,
                     )
                     return
                 except Exception as e:  # noqa: BLE001 - every login problem becomes a message
@@ -218,6 +225,7 @@ class GrowwBroker:
             version = None
         return {
             **self.auth,
+            **({"needs_user": True, "message": NO_DATA} if self.auth["data_blocked"] else {}),
             "sdk_version": version,
             "last_success": self.last_success,
             "errors": list(self.errors)[::-1],
@@ -266,12 +274,14 @@ class GrowwBroker:
         except gx.GrowwAPITimeoutException as e:
             self._record(name, e)
             raise UpstreamError("Groww took too long to answer.", retryable=True) from e
-        except gx.GrowwAPIAuthorisationException as e:
-            self._record(name, e)
-            raise UpstreamError("This Groww API key has no permission for that request.", retryable=False) from e
         except gx.BaseGrowwException as e:
             self._record(name, e)
             code = str(getattr(e, "code", ""))
+            if code == "403" or isinstance(e, gx.GrowwAPIAuthorisationException):
+                if name in MARKET_DATA:
+                    self.auth["data_blocked"] = True
+                    raise NotPermitted(NO_DATA) from e
+                raise NotPermitted("This Groww API key has no permission for that request.") from e
             raise UpstreamError(
                 f"Groww rejected the request: {redact(e)}", retryable=code.startswith("5"), groww_code=code
             ) from e
@@ -281,6 +291,8 @@ class GrowwBroker:
             self._record(name, e)
             raise UpstreamError("Could not get a valid answer from Groww.", retryable=True) from e
         self.last_success = time.time()
+        if name in MARKET_DATA:
+            self.auth["data_blocked"] = False
         return result
 
     # ── instruments and market data ──

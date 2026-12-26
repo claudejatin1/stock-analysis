@@ -11,7 +11,17 @@
 | 7 Portfolio, alerts, paper trading | Built, tested |
 | 8 Mobile, tests, docs, deployment | Built, tested |
 
-"Tested" means the automated tests and the demo market. The app has not yet been run against a real Groww account.
+"Tested" means the automated tests and the demo market. 
+
+Checked against a real Groww account on 26 December 2026, read-only:
+
+| Part | Result |
+|---|---|
+| Sign-in with API key and secret | Works |
+| Instrument list | Works, 109,048 instruments |
+| Holdings, positions, orders, margin | Groww answers |
+| Prices, candles, expiries, option chain | Not checked. Groww refused them: the key had no market data access |
+| Live feed | Not checked. The build machine could not reach the feed server |
 
 ## Not built
 

@@ -14,7 +14,7 @@ from marketlab.broker import groww
 from marketlab.broker.base import describe_contract
 from marketlab.broker.ratelimit import RateLimiter
 from marketlab.config import Settings
-from marketlab.errors import AuthRequired, NotConnected, RateLimited, UpstreamError
+from marketlab.errors import AuthRequired, NotConnected, NotPermitted, RateLimited, UpstreamError
 
 SECRET = "shh-this-is-secret"
 
@@ -139,6 +139,23 @@ def test_error_kinds(make):
     assert b.status()["rate_limit_events"]
     with pytest.raises(UpstreamError):
         b.holdings()
+
+
+@pytest.mark.parametrize("error", [gx.GrowwAPIAuthorisationException(), gx.GrowwAPIException(msg="Access forbidden for this request.", code="403")])
+def test_a_key_without_market_data_is_explained(make, monkeypatch, error):
+    """Seen with a real key: sign-in and holdings work, every price request is a 403."""
+
+    def refuse(*a, **k):
+        raise error
+
+    b = make(**KEY)
+    b.connect()
+    monkeypatch.setattr(FakeSDK, "get_historical_candles", refuse, raising=False)
+    with pytest.raises(NotPermitted, match="subscription"):
+        b.candles(stock(), "5m", 0, 1)
+    s = b.status()
+    assert s["state"] == "connected" and s["needs_user"] and "no access to market data" in s["message"]
+    assert b.holdings() == []
 
 
 def test_rate_limiter_waits_instead_of_exceeding():

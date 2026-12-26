@@ -4,7 +4,7 @@ import pytest
 from conftest import NOW, ist
 
 from marketlab import timeutil
-from marketlab.errors import AuthRequired, Cancelled, RateLimited, UpstreamError
+from marketlab.errors import AuthRequired, Cancelled, NotPermitted, RateLimited, UpstreamError
 from marketlab.history import Report, normalize, split_range, subtract
 from marketlab.intervals import INTERVALS, get_interval
 
@@ -128,13 +128,15 @@ def test_a_short_answer_never_removes_stored_candles(history, broker):
     assert len(after) == before and r.empty
 
 
-def test_expired_login_stops_the_download(history, broker):
+@pytest.mark.parametrize("error", [AuthRequired("sign in again"), NotPermitted("no market data")])
+def test_a_refused_login_or_key_stops_the_download(history, broker, error):
     def answer(*a):
-        raise AuthRequired("sign in again")
+        raise error
 
     broker.answer = answer
-    with pytest.raises(AuthRequired):
-        history.load("NSE-TEST", "15m", ist("2026-06-01"), ist("2026-06-20"))
+    with pytest.raises(type(error)):
+        history.load("NSE-TEST", "5m", ist("2026-01-01"), ist("2026-06-20"))
+    assert len(broker.calls) == 1
 
 
 def test_cancel_keeps_what_arrived(history, broker):

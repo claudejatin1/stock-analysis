@@ -55,7 +55,10 @@ class Account:
                 found[r["trading_symbol"]] = self._find(ex, r["trading_symbol"])
             except MarketLabError:
                 continue
-        prices = self.broker.ltp(list(found.values())) if found else {}
+        try:
+            prices = self.broker.ltp(list(found.values())) if found else {}
+        except MarketLabError:  # holdings are still worth showing; each one says it has no price
+            prices = {}
         return {k: prices[i.groww_symbol] for k, i in found.items() if i.groww_symbol in prices}
 
     def _find(self, exchange: str, trading_symbol: str):

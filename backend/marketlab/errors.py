@@ -39,6 +39,13 @@ class UpstreamError(MarketLabError):
     code = "upstream_error"
 
 
+class NotPermitted(UpstreamError):
+    """Signed in, but Groww does not give this key what was asked. Asking again cannot help."""
+
+    status = 403
+    code = "not_permitted"
+
+
 class Unsupported(MarketLabError):
     status = 501
     code = "unsupported"
