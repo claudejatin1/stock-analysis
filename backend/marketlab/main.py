@@ -151,6 +151,7 @@ def create_app(settings: Settings | None = None, broker: Broker | None = None, f
     async def lifespan(app: FastAPI):
         app.state.core = Core(settings, broker, force_demo)
         await app.state.core.rt.start()
+        log.info("MarketLab is ready. Open http://%s:%s in your browser. Ctrl+C stops it.", settings.host.replace("0.0.0.0", "127.0.0.1"), settings.port)
         yield
         await app.state.core.close()
 
@@ -213,7 +214,7 @@ def main() -> None:
     for h in logging.getLogger().handlers:
         h.addFilter(_Redact())
     app = create_app(s, force_demo=a.demo)
-    log.info("MarketLab %s on http://%s:%s", __version__, a.host, a.port)
+    log.info("Starting MarketLab %s", __version__)
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning", proxy_headers=False)
 
 

@@ -31,3 +31,37 @@ jobs:
                   cache-dependency-path: frontend/package-lock.json
             - run: npm ci --no-audit --no-fund
             - run: npm run build
+    # The documented start command, from nothing, on the systems people use.
+    start:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { os: windows-latest, python: '3.13' }
+                    - { os: windows-latest, python: '3.14' }
+                    - { os: macos-latest, python: '3.13' }
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-python@v5
+              with: { python-version: '${{ matrix.python }}' }
+            - uses: actions/setup-node@v4
+              with: { node-version: 22 }
+            - name: Start in PowerShell and wait for the page
+              shell: pwsh
+              run: |
+                  $file = if ($IsWindows) { "$PWD\start.bat" } else { "$PWD/start.sh" }
+                  $p = Start-Process $file -ArgumentList '--demo' -NoNewWindow -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+                  $ok = $false
+                  foreach ($i in 1..300) {
+                      Start-Sleep 2
+                      try { $page = Invoke-WebRequest http://127.0.0.1:8000/ -TimeoutSec 3; $ok = $page.Content -match 'MarketLab'; if ($ok) { break } } catch {}
+                      if ($p.HasExited) { break }
+                  }
+                  Get-Content out.txt, err.txt
+                  if (-not $ok) { throw 'MarketLab did not start' }
+                  $state = Invoke-RestMethod http://127.0.0.1:8000/api/state
+                  if (-not $state.simulated) { throw 'not in demo mode' }
+                  $c = Invoke-RestMethod 'http://127.0.0.1:8000/api/candles?symbol=NSE-NIFTY&interval=15m&limit=5'
+                  if ($c.rows.Count -ne 5) { throw 'no candles' }
